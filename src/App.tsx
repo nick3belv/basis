@@ -7,6 +7,7 @@ import { MathText } from './components/Math';
 import { matrixModel } from './features/transformations/model';
 import { Guide } from './components/Guide';
 import { useTransformation } from './hooks/useTransformation';
+import { EigenExplorer } from './features/transformations/EigenExplorer';
 import { SubspaceExplorer } from './features/transformations/SubspaceExplorer';
 import { MatrixPanel } from './features/transformations/MatrixPanel';
 import { TransformationCanvas } from './features/transformations/TransformationCanvas';
@@ -42,6 +43,13 @@ export default function App() {
   const [mode, setMode] = useState(initial.mode);
   const [systems, setSystems] = useState(initial.systems);
   const [drafts, setDrafts] = useState(initial.drafts);
+  const [eigen, setEigen] = useState(initial.eigen);
+  const motion = useTransformation();
+  const { seek: seekEigen } = motion;
+  const resetEigen = useCallback(() => {
+    setEigen((prev) => (prev.open ? { ...initial.eigen, open: true } : prev));
+    seekEigen(1);
+  }, [initial, seekEigen]);
   const [explorer, setExplorer] = useState(initial.explorer);
   const [targets, setTargets] = useState(initial.targets);
   const { matrix, presetId, notation } = targets[dimension];
@@ -67,6 +75,8 @@ export default function App() {
       setDimension(next.dimension);
       setTargets(next.targets);
       setExplorer(next.explorer);
+      setEigen(next.eigen);
+      seekEigen(next.eigen.progress);
       setSystems(next.systems);
       setDrafts(next.drafts);
       setShowGrid(next.showGrid);
@@ -77,16 +87,17 @@ export default function App() {
     restore();
     window.addEventListener('hashchange', restore);
     return () => window.removeEventListener('hashchange', restore);
-  }, [seek]);
+  }, [seek, seekEigen]);
   const frame = model.frame(progress),
     info = frame.properties;
   const releaseExample = useCallback(() => {
+    resetEigen();
     setExplorer((prev) =>
       typeof prev.probes[dimension] === 'number'
         ? { ...prev, probes: { ...prev.probes, [dimension]: initial.explorer.probes[dimension] } }
         : prev,
     );
-  }, [dimension, initial]);
+  }, [dimension, initial, resetEigen]);
   const updateMatrix = useCallback(
     (next: Matrix, notation?: MatrixTarget['notation']) => {
       releaseExample();
@@ -146,6 +157,7 @@ export default function App() {
               onClick={() => {
                 if (mode !== name) {
                   seek(1);
+                  motion.pause();
                   setMode(name);
                 }
               }}
@@ -162,6 +174,7 @@ export default function App() {
               onClick={() => {
                 if (d !== dimension) {
                   seek(1);
+                  resetEigen();
                   setDimension(d);
                   setShowGrid(true);
                   setShowSquare(true);
@@ -179,6 +192,7 @@ export default function App() {
               dimension,
               targets,
               explorer,
+              eigen: { ...eigen, progress: motion.progress },
               drafts,
               systems,
               progress,
@@ -192,6 +206,7 @@ export default function App() {
           aria-label="Guide"
           onClick={() => {
             pause();
+            motion.pause();
             guide.current?.showModal();
           }}
         >
@@ -228,10 +243,12 @@ export default function App() {
             />
             <section
               ref={plane}
-              className={explorer.open ? 'visualizer exploring' : 'visualizer'}
+              className={explorer.open || eigen.open ? 'visualizer exploring' : 'visualizer'}
               aria-label="Transformation visualizer"
             >
-              {explorer.open ? (
+              {eigen.open ? (
+                <EigenExplorer model={model} state={eigen} motion={motion} onChange={setEigen} />
+              ) : explorer.open ? (
                 <SubspaceExplorer model={model} state={explorer} onChange={setExplorer} />
               ) : (
                 <>
@@ -356,17 +373,26 @@ export default function App() {
                     <span className="path-note">
                       <MathText tex="A(t)=(1-t)I+tA" />
                     </span>
-                    <button
-                      className="open-spaces"
-                      onClick={() => {
-                        pause();
-                        setExplorer({ ...explorer, open: true });
-                        if (window.matchMedia('(max-width: 850px)').matches)
-                          plane.current?.scrollIntoView?.({ block: 'start' });
-                      }}
-                    >
-                      Subspaces <span aria-hidden="true">→</span>
-                    </button>
+                    <div className="matrix-explorers">
+                      {(['Subspaces', 'Eigenvalues'] as const).map((name) => (
+                        <button
+                          key={name}
+                          className="open-spaces"
+                          onClick={() => {
+                            pause();
+                            if (name === 'Subspaces') setExplorer({ ...explorer, open: true });
+                            else {
+                              setEigen({ ...initial.eigen, open: true });
+                              seekEigen(1);
+                            }
+                            if (window.matchMedia('(max-width: 850px)').matches)
+                              plane.current?.scrollIntoView?.({ block: 'start' });
+                          }}
+                        >
+                          {name} <span aria-hidden="true">→</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </>
               )}

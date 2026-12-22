@@ -26,7 +26,7 @@ Now replace the second equation with `2x + 2y = 6`. The lines coincide, so every
 
 | Workspace    | What to explore                                                                                                                                                                                |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Matrices** | Drag basis vectors or orbit a transformed cube. Choose **Collapse → Subspaces → Use null vector** to see a nonzero input map to the origin and compare rank with nullity.                      |
+| **Matrices** | Drag basis vectors or orbit a transformed cube. Open **Subspaces** to compare rank and nullity. Choose **Reflect → Eigenvalues** to see which vectors stay fixed and which reverse direction.  |
 | **Vectors**  | Enter tuples or paste column vectors. Explore addition, subtraction, scaling, dot and cross products, angles, magnitudes and orthogonal projections.                                           |
 | **Systems**  | Enter one to three equations in two or three variables, or edit the augmented matrix. Follow reversible row operations, identify pivots and free variables, and see the complete solution set. |
 

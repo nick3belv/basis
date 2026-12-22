@@ -55,6 +55,22 @@ export function Guide({ dialogRef }: { dialogRef: RefObject<HTMLDialogElement | 
           Drag to orbit, pinch or scroll to zoom, and use the center button to restore the camera.
           With the view focused, use arrow keys to orbit and Home to reset.
         </p>
+        <h3>Find an eigenvector</h3>
+        <p>
+          Choose Reflect, then Eigenvalues. An eigenvector is a nonzero vector that A scales by a
+          number λ. Choose λ = −1 and scrub halfway. The gold arrow passes through zero before
+          pointing the other way. For λ = 1, the vector stays fixed.
+        </p>
+        <MathText block tex="A\mathbf v=\lambda\mathbf v \iff (A-\lambda I)\mathbf v=\mathbf 0" />
+        <p>
+          All solutions, including zero, form the eigenspace. Its dimension is the geometric
+          multiplicity. The algebraic multiplicity counts how many times λ occurs as a root of{' '}
+          <MathText tex="\det(\lambda I-A)=0" />. Try Shear to see how these counts can differ.
+        </p>
+        <p>
+          A nonreal eigenvalue has no real eigenvector. Basis plots these eigenvalues on the complex
+          plane and gives a complex basis vector. The ≈ sign marks rounded results.
+        </p>
         <h3>Compare vectors</h3>
         <p>
           In Vectors, type coordinates like (3, ½, −1) or paste a column. Choose an operation to see

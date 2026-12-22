@@ -113,3 +113,25 @@ it('does not copy invalid active inputs or let an unfinished hidden draft block 
   s.mode = 'Vectors';
   expect(() => roundtrip(s)).toThrow();
 });
+
+it('preserves version 1 links and rejects impossible eigenvalue or vector selections', () => {
+  const state = defaults();
+  expect(
+    restoreWorkspace(
+      '#basis=1.eyJtb2RlIjoiU3lzdGVtcyIsImRpbWVuc2lvbiI6MywiczMiOnsicm93cyI6MCwic3RlcCI6Mn19',
+    ).systems[3].step,
+  ).toBe(2);
+  state.eigen = { open: true, index: 1, vector: 0, progress: 0.5 };
+  expect(roundtrip(state)).toEqual(state);
+  for (const bad of [
+    { index: 2 },
+    { index: 0.4 },
+    { vector: 1 },
+    { progress: 1.01 },
+    { progress: -1 },
+  ]) {
+    expect(roundtrip({ ...state, eigen: { ...state.eigen, ...bad } })).toEqual(defaults());
+  }
+  state.explorer.open = true;
+  expect(roundtrip(state)).toEqual(defaults());
+});

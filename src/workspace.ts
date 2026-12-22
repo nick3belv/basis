@@ -1,4 +1,5 @@
 import type { Matrix } from './math/linear';
+import { eigensystem } from './math/eigen';
 import { reduceSystem } from './math/systems';
 import { initialSystem, presets, type SystemState } from './features/systems/examples';
 import { fromCells, fromEquation, type Dimension } from './features/systems/input';
@@ -28,7 +29,10 @@ export type Explorer = {
 export function defaultExplorer(): Explorer {
   return { open: false, column: true, kernel: true, probes: { 2: '(2, 1)', 3: '(2, 1, 1)' } };
 }
+export type EigenView = { open: boolean; index: number; vector: number; progress: number };
+export const initialEigen: EigenView = { open: false, index: 0, vector: 0, progress: 1 };
 export type Workspace = {
+  eigen: EigenView;
   explorer: Explorer;
   mode: (typeof modes)[number];
   dimension: Dimension;
@@ -45,6 +49,7 @@ export function defaults(): Workspace {
     dimension: 2,
     mode: 'Matrices',
     explorer: defaultExplorer(),
+    eigen: { ...initialEigen },
     targets: {
       2: { matrix: DEFAULT_MATRIX, presetId: null },
       3: { matrix: DEFAULT_SPACE, presetId: null },
@@ -178,6 +183,26 @@ export function restoreWorkspace(hash: string): Workspace {
       if (v !== undefined) state.drafts[n] = readVectors(v, n);
       if (s !== undefined) state.systems[n] = readSystem(s, n);
     }
+    if (data.eigen !== undefined) {
+      const value = data.eigen;
+      check(record(value) && !state.explorer.open);
+      const { open, index, vector, progress } = value;
+      check(
+        typeof open === 'boolean' &&
+          typeof index === 'number' &&
+          Number.isInteger(index) &&
+          index >= 0 &&
+          index < dimension,
+      );
+      check(
+        typeof vector === 'number' && Number.isInteger(vector) && vector >= 0 && vector < dimension,
+      );
+      check(typeof progress === 'number' && progress >= 0 && progress <= 1);
+      const target = state.targets[dimension];
+      const pair = eigensystem(matrixModel(target.matrix, target.notation).spaces.matrix)[index];
+      check(pair && vector < pair.basis.length);
+      state.eigen = { open, index, vector, progress };
+    }
     return { ...state, dimension, mode: selected, progress, showGrid: grid, showSquare: square };
   } catch {
     // Discard the entire snapshot if any field failed validation.
@@ -200,6 +225,7 @@ export function shareUrl(href: string, state: Workspace) {
   }
   if (JSON.stringify(explorer) !== JSON.stringify(defaultExplorer()))
     data.explorer = readExplorer(explorer);
+  if (state.eigen.open) data.eigen = state.eigen;
   if (progress !== 1) data.progress = progress;
   if (!showGrid) data.grid = false;
   if (!showSquare) data.square = false;

@@ -9,6 +9,7 @@ Run `npm ci` with Node.js 24, then `npm test`, `npm run build` and `npm run form
 | [2D math](../src/math/linear2d.test.ts)       | Column-vector conventions, composition, orientation, determinant and interpolation                                                                       |
 | [Maps and input](../src/math/maps.test.ts)    | Rectangular maps, scalar parsing, grid clipping, pointer coordinates and a sweep of 625 integer matrices against signed polygon area                     |
 | [3D and vectors](../src/math/spatial.test.ts) | All 512 binary 3 × 3 matrices against the scalar triple product, cube corners, dependent rows, small volumes, vector identities and undefined operations |
+| [Eigenvalues](../src/math/eigen.test.ts)      | Real and complex eigenpair residuals, trace and determinant identities, repeated roots, tiny roots and fractional inputs                                 |
 | [Systems](../src/math/systems.test.ts)        | Fractions, invalid equations, augmented pivot columns, free variables, exact null-space directions and rank checks over 729 small systems                |
 | [Controls](../src/App.test.tsx)               | Editors, presets, playback, camera controls, synchronized equations, keyboard interaction, labelled errors and workspace state                           |
 

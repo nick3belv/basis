@@ -11,6 +11,7 @@ import { SubspaceLayer, type SpaceLayer } from '../transformations/SubspaceLayer
 import { SystemLayer } from '../systems/SystemLayer';
 import type { SystemGeometry } from '../systems/geometry';
 type Props = {
+  spectrum?: { x: number; y: number; label: string; selected: boolean }[];
   space?: SpaceLayer;
   system?: SystemGeometry;
   diagram: Diagram;
@@ -107,6 +108,7 @@ export function DiagramCanvas(props: Props) {
 }
 function Scene({
   diagram,
+  spectrum,
   spatial,
   fit,
   cube,
@@ -251,7 +253,7 @@ function Scene({
               dx = endpoint.x - base.x,
               dy = endpoint.y - base.y;
             const t = Math.min(
-              dx ? ((dx > 0 ? width - 19 : 19) - base.x) / dx : Infinity,
+              dx ? ((dx > 0 ? width - (spectrum ? 34 : 19) : 19) - base.x) / dx : Infinity,
               dy ? ((dy > 0 ? height - 66 : 22) - base.y) / dy : Infinity,
               1,
             );
@@ -272,7 +274,7 @@ function Scene({
                     fontStyle="italic"
                     fontSize={17}
                   >
-                    {'xyz'[i]}
+                    {spectrum ? (i === 0 ? 'Re' : 'Im') : 'xyz'[i]}
                   </text>
                 )}
                 {grid &&
@@ -335,10 +337,16 @@ function Scene({
               dy = q.y - p.y;
             const length = Math.hypot(dx, dy),
               head = Math.min(14, length * 0.46);
-            const x = Math.min(width - 14, Math.max(14, q.x + (dx >= 0 ? 14 : -14))),
-              anchor = dx >= 0 ? 'start' : 'end';
-            let y = q.y + (dy > 0 ? 16 : -9);
+            const eigen = space?.name === 'Eigenspace';
+            // Label collinear input and output arrows on opposite sides.
+            const side = i === 0 ? -1 : 1;
+            const offsetX = eigen && length > 1 ? (-side * dy * 22) / length : dx >= 0 ? 14 : -14;
+            const offsetY = eigen && length > 1 ? (side * dx * 22) / length + 5 : dy > 0 ? 16 : -9;
+            const x = Math.min(width - 14, Math.max(14, q.x + offsetX));
+            const anchor = offsetX >= 0 ? 'start' : 'end';
+            let y = q.y + offsetY;
             while (labels.some((l) => Math.abs(x - l.x) < 58 && Math.abs(y - l.y) < 23)) y += 24;
+            if (eigen) y = Math.max(18, Math.min(height - 14, y));
             labels.push({ x, y });
             return (
               <g key={i} fill={color} className="scene-vector">
@@ -361,7 +369,11 @@ function Scene({
                         x2={length - head * 0.8}
                         stroke={color}
                         strokeWidth={
-                          !cube && i === diagram.arrows.length - 1 && color === '#edc17e' ? 2.8 : 4
+                          eigen && i === 0 && diagram.arrows.length === 2
+                            ? 6
+                            : !cube && i === diagram.arrows.length - 1 && color === '#edc17e'
+                              ? 2.8
+                              : 4
                         }
                         strokeLinecap="round"
                       />
@@ -388,6 +400,35 @@ function Scene({
             );
           })}
           <circle cx={base.x} cy={base.y} r="3" fill="#e9edf2" />
+          {spectrum?.map(({ x, y, label, selected }) => {
+            const point = project([x, y]);
+            const color = selected ? '#edc17e' : '#75d8ca';
+            return (
+              <g key={label} fill={color} className="scene-vector">
+                <polyline
+                  points={[
+                    [x, 0],
+                    [x, y],
+                    [0, y],
+                  ]
+                    .map(xy)
+                    .join(' ')}
+                  fill="none"
+                  stroke={color}
+                  opacity=".55"
+                  strokeDasharray="4 4"
+                />
+                {selected && <circle cx={point.x} cy={point.y} r={12} opacity=".22" />}
+                <circle cx={point.x} cy={point.y} r={selected ? 6 : 4} />
+                <text
+                  x={point.x + (point.x > width - 46 ? -36 : 14)}
+                  y={point.y + (y < 0 ? 16 : -5)}
+                >
+                  {label}
+                </text>
+              </g>
+            );
+          })}
           {system && (
             <SystemLayer system={system} project={project} width={width} height={height} />
           )}

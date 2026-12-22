@@ -631,3 +631,82 @@ it('preserves a small nonzero pivot hidden by ordinary decimal display rounding'
   change(entry(2, 2), '1');
   expect(read('rank-nullity')).toContain('Rank 1 + nullity 1 = 2');
 });
+
+const eigenButton = (i: number) =>
+  screen.getByRole('button', { name: new RegExp('^Eigenvalue ' + i + ',') });
+const eigenShape = () =>
+  document.querySelector('[data-space="Eigenspace"]')?.getAttribute('data-dimension');
+it('scrubs an eigenvector through zero, animates, pauses and restores the main timeline', () => {
+  click('Reflect');
+  change(progress(), '.4');
+  click('Eigenvalues');
+  fireEvent.click(eigenButton(2));
+  expect(screen.getByText(/reverses each vector/)).toBeTruthy();
+  change(progress(), '.5');
+  expect(screen.getByRole('img', { name: /Current image \(0, 0\)/ })).toBeTruthy();
+  click('Animate eigenvector');
+  tick(0);
+  tick(ANIMATION_DURATION_MS / 4);
+  expect(progress().value).toBe('0.75');
+  click('Pause eigenvector');
+  expect(frames.size).toBe(0);
+  click('← Transformation');
+  expect(progress().value).toBe('0.4');
+  click('Subspaces');
+  expect(read('rank-nullity')).toContain('Rank 2');
+});
+it('switches between a real line, complex conjugate roots and repeated eigenvalues', () => {
+  click('Eigenvalues');
+  click('Rotate');
+  expect(screen.getByText(/no real eigenvectors/)).toBeTruthy();
+  expect(eigenShape()).toBeUndefined();
+  expect(screen.queryByRole('slider')).toBeNull();
+  fireEvent.click(eigenButton(2));
+  expect(eigenButton(2).getAttribute('aria-pressed')).toBe('true');
+  click('3D');
+  click('Rotate');
+  expect(eigenShape()).toBe('1');
+  fireEvent.click(eigenButton(3));
+  expect(screen.getByText(/complex conjugates/)).toBeTruthy();
+  expect(screen.getByRole('img', { name: /complex plane/ })).toBeTruthy();
+  click('Shear');
+  expect(eigenShape()).toBe('2');
+  expect(screen.getByText(/defective/)).toBeTruthy();
+  fireEvent.click(button('Basis vector 2, 0, 1, 0'));
+  expect(screen.getByRole('img', { name: /Input \(0, 1, 0\)/ })).toBeTruthy();
+  click('Collapse');
+  fireEvent.click(eigenButton(2));
+  expect(screen.getByText(/null space/)).toBeTruthy();
+  expect(eigenShape()).toBe('1');
+  fireEvent.paste(entry(1, 1), { clipboardData: { getData: () => '0 0 0;0 0 0;0 0 0' } });
+  expect(eigenShape()).toBe('3');
+  expect(screen.getByText(/Every nonzero vector/)).toBeTruthy();
+  expect(document.querySelector('.katex-error')).toBeNull();
+  expect(screen.getByTestId('diagram').innerHTML).not.toMatch(/NaN|Infinity/);
+});
+it('shares the selected repeated eigenvalue, its vector and progress without losing normal playback', async () => {
+  const user = userEvent.setup(),
+    original = location.href;
+  click('3D');
+  fireEvent.paste(entry(1, 1), { clipboardData: { getData: () => '2 0 0;0 1/3 0;0 0 1/3' } });
+  change(progress(), '.3');
+  click('Eigenvalues');
+  fireEvent.click(eigenButton(2));
+  click('Basis vector 2, 0, 0, 1');
+  change(progress(), '.625');
+  await user.click(button('Share'));
+  const url = await navigator.clipboard.readText();
+  cleanup();
+  try {
+    history.replaceState(null, '', url);
+    render(<App />);
+    expect(eigenButton(2).getAttribute('aria-pressed')).toBe('true');
+    expect(button('Basis vector 2, 0, 0, 1').getAttribute('aria-pressed')).toBe('true');
+    expect(progress().value).toBe('0.625');
+    expect(entry(2, 2).value).toBe('1/3');
+    click('← Transformation');
+    expect(progress().value).toBe('0.3');
+  } finally {
+    history.replaceState(null, '', original);
+  }
+});

@@ -152,6 +152,16 @@ For example, the 2D Collapse preset has columns (1, ½) and (2, 1). The second i
 
 The model uses reduced fractions for supported rational entries and round-trip decimal values for floating-point coordinates. The determinant follows from the same elimination, reversing row swaps and scalings when the matrix has full rank. A rank-deficient square matrix has determinant zero. The renderer converts coordinates to numbers after reduction and flags separate scaling for extreme magnitudes.
 
+## Eigenvalues and eigenspaces
+
+In Matrices, choose **3D → Reflect → Eigenvalues**. This reflection keeps the whole xy-plane fixed (λ = 1, multiplicity two) and reverses the z-axis (λ = −1, multiplicity one). Select the negative root and scrub halfway. The interpolated image is zero there, even though the target matrix is invertible.
+
+[The solver](../src/math/eigen.ts) scales the rational target by a common denominator. For the resulting integer matrix B, the characteristic polynomial is x² − tx + det(B) in 2D and x³ − tx² + sx − det(B) in 3D. Here t is the trace and s is the sum of the three principal two-by-two minors. An integer discriminant distinguishes real, repeated and conjugate roots before numerical approximation. A cubic with distinct roots is solved by finding an outer real root with fixed-point Newton iteration and recovering the remaining pair using the trace and discriminant. Dividing by the common denominator restores the eigenvalues of A.
+
+For an exact real root, reducing A − λI gives a basis for the kernel, including repeated and defective cases. For other simple roots the solver chooses a large cofactor vector and normalizes one coordinate to one. Complex coefficients use real and imaginary components. The interface labels rounded values with ≈. Entered irrational constants remain numerical approximations.
+
+[The view](../src/features/transformations/EigenExplorer.tsx) draws the selected real eigenspace and interpolates the image as ((1 − t) + tλ)v. With a nonreal root selected, it plots the spectrum in the complex plane. Share links store the root index, basis choice and independent animation progress. Opening a link recomputes the spectrum and validates the selections against the matrix.
+
 ## Floating-point precision
 
 JavaScript uses floating-point numbers. A rotation computed with sine and cosine is generally not exactly representable. Calculations retain full precision; only the displayed text is rounded. Small nonzero values use scientific notation instead of silently displaying zero.
