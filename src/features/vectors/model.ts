@@ -165,3 +165,13 @@ export function vectorView({ u, v, k, operation }: VectorObject) {
       );
   }
 }
+
+export type VectorDraft = { u: string; v: string; k: string; operation: Operation };
+export function initialVectors(d: 2 | 3): VectorDraft {
+  return {
+    u: d === 2 ? '(3, 1)' : '(2, 0, 1)',
+    v: d === 2 ? '(1, 3)' : '(0, 2, 1)',
+    k: '−1/2',
+    operation: 'Add',
+  };
+}

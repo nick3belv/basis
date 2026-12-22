@@ -10,6 +10,7 @@ type IconName =
   | 'scale'
   | 'shear'
   | 'singular'
+  | 'share'
   | 'book'
   | 'close'
   | 'grid';
@@ -60,6 +61,7 @@ const paths: Record<IconName, React.ReactNode> = {
       <path d="m4 20 16-16M5 5l5 5m9 9-5-5M5 5h4M5 5v4m14 10v-4m0 4h-4" />
     </>
   ),
+  share: <path d="M12 15V3m-4 4 4-4 4 4M6 10H4v11h16V10h-2" />,
   book: (
     <>
       <path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1zm0 0v15" />

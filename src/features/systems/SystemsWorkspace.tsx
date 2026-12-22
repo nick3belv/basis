@@ -222,8 +222,13 @@ function Analysis({
         </div>
         <p>{meaning}</p>
         <div className="variable-info">
-          Pivot variables <strong>{names(r.pivotVariables)}</strong> <span>·</span> Free variables{' '}
-          <strong>{names(r.freeVariables)}</strong>
+          Pivot variables <strong>{names(r.pivotVariables)}</strong>{' '}
+          {r.kind !== 'inconsistent' && (
+            <>
+              {' '}
+              <span>·</span> Free variables <strong>{names(r.freeVariables)}</strong>
+            </>
+          )}
         </div>
       </div>
       {geometry ? (

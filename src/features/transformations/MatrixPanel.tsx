@@ -1,3 +1,4 @@
+import type { MatrixTarget } from '../../workspace';
 import type { MatrixModel } from './model';
 import { memo } from 'react';
 import { MathText } from '../../components/Math';
@@ -10,12 +11,14 @@ import type { Preset } from './presets';
 export const MatrixPanel = memo(function MatrixPanel({
   model,
   presetId,
+  notation,
   onChange,
   onPreset,
 }: {
   model: MatrixModel;
   presetId: string | null;
-  onChange: (matrix: Matrix) => void;
+  notation?: MatrixTarget['notation'];
+  onChange: (matrix: Matrix, notation?: MatrixTarget['notation']) => void;
   onPreset: (preset: Preset<Matrix>) => void;
 }) {
   const spatial = model.kind === 'space-map';
@@ -43,7 +46,7 @@ export const MatrixPanel = memo(function MatrixPanel({
     <aside className="inspector" aria-label="Matrix controls">
       <section className="matrix-section">
         <h2>Target matrix</h2>
-        <MatrixEditor matrix={model.entries} onChange={onChange} />
+        <MatrixEditor matrix={model.entries} notation={notation} onChange={onChange} />
         <div className="basis-legend">
           <span className="cyan">{spatial ? 'x' : 'First column'} · e₁′</span>
           <span className="purple">{spatial ? 'y' : 'Second column'} · e₂′</span>

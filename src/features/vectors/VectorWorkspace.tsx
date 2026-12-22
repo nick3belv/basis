@@ -3,17 +3,8 @@ import { MathText } from '../../components/Math';
 import { Icon } from '../../components/Icon';
 import { parseMatrixEntry, parseVector } from '../transformations/input';
 import { DiagramCanvas } from '../space/DiagramCanvas';
-import { operations, vectorView } from './model';
+import { operations, vectorView, initialVectors, type VectorDraft } from './model';
 import type { Operation } from './model';
-export type VectorDraft = { u: string; v: string; k: string; operation: Operation };
-export function initialVectors(d: 2 | 3): VectorDraft {
-  return {
-    u: d === 2 ? '(3, 1)' : '(2, 0, 1)',
-    v: d === 2 ? '(1, 3)' : '(0, 2, 1)',
-    k: '−1/2',
-    operation: 'Add',
-  };
-}
 const rules: Record<Operation, string> = {
   Add: '(u_i+v_i)_i',
   Subtract: '(u_i-v_i)_i',

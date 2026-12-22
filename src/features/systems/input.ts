@@ -132,6 +132,7 @@ export function equationText(row: Row) {
 }
 
 export type SystemRow = {
+  source: 'equation' | 'cells';
   equation: string;
   cells: string[];
   values: Row | null;
@@ -141,6 +142,7 @@ export type SystemRow = {
 export function fromEquation(equation: string, n: Dimension, previous?: SystemRow): SystemRow {
   const parsed = parseEquation(equation, n);
   return {
+    source: 'equation',
     equation,
     values: parsed?.row ?? null,
     cells: parsed?.row.map(scalarText) ?? previous?.cells ?? Array(n + 1).fill(''),
@@ -153,6 +155,7 @@ export function fromCells(cells: string[], previous?: SystemRow): SystemRow {
   const invalid = parsed.flatMap((x, i) => (x ? [] : [i]));
   const values = invalid.length ? null : parsed.map((p) => p!.value);
   return {
+    source: 'cells',
     values,
     cells,
     invalid,

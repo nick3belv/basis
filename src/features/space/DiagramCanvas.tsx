@@ -140,7 +140,13 @@ function Scene({
   const radius = system
     ? system.range * (spatial ? 1.16 : 1)
     : Math.max(...points.map((p) => vec(p).distanceTo(center))) || 1;
-  const span = Math.max(1, Math.min(width - 72, height - 106) * 0.47);
+  // Plane patches are bounded by the same sphere throughout elimination.
+  // Reserve the controls at the bottom, then fill the shorter available axis.
+  const planes = spatial && system;
+  const span = Math.max(
+    1,
+    planes ? Math.min(width - 36, height - 64) / 2 : Math.min(width - 72, height - 106) * 0.47,
+  );
   camera.left = -width / (2 * span);
   camera.right = -camera.left;
   camera.top = height / (2 * span);
@@ -149,7 +155,11 @@ function Scene({
   camera.updateMatrixWorld();
   const project = (p: Vector) => {
     const q = vec(p).sub(center).divideScalar(radius).project(camera);
-    return { x: ((q.x + 1) * width) / 2, y: ((1 - q.y) * height) / 2 - 12, depth: q.z };
+    return {
+      x: ((q.x + 1) * width) / 2,
+      y: ((1 - q.y) * height) / 2 - (planes ? 21 : 12),
+      depth: q.z,
+    };
   };
   const xy = (p: Vector) => {
     const { x, y } = project(p);

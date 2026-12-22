@@ -477,3 +477,66 @@ it('supports keyboard entry, visible errors, labelled controls and reversible ke
   await user.keyboard('{Enter}');
   expect(screen.getByText('Step 0 of 3')).toBeTruthy();
 });
+
+it('copies a link without navigating, then restores all workspaces on a fresh mount', async () => {
+  const user = userEvent.setup();
+  const original = location.href;
+  change(entry(1, 1), '√2/2');
+  click('Vectors');
+  change(screen.getByLabelText('Vector u'), '(½, −π)');
+  click('Projection');
+  click('Systems');
+  click('3D');
+  change(equation(2), 'x + ⅓y = 4');
+  click('Next step');
+  const vertices = () =>
+    Array.from(screen.getByTestId('system-geometry').querySelectorAll('polygon')).flatMap((p) =>
+      p.getAttribute('points')!.split(/[ ,]/).map(Number),
+    );
+  const shape = vertices();
+  expect(shape).toHaveLength(24);
+  await user.click(button('Share'));
+  expect(screen.getByText('Link copied')).toBeTruthy();
+  const url = await navigator.clipboard.readText();
+  expect(location.href).toBe(original);
+  cleanup();
+  try {
+    history.replaceState(null, '', url);
+    render(<App />);
+    expect(equation(2).value).toBe('x + ⅓y = 4');
+    expect(screen.getByText(/Step 1 of/)).toBeTruthy();
+    expect(vertices()).toEqual(shape.map((x) => expect.closeTo(x, 8)));
+    click('2D');
+    click('Vectors');
+    expect((screen.getByLabelText('Vector u') as HTMLInputElement).value).toBe('(½, −π)');
+    expect(button('Projection').getAttribute('aria-pressed')).toBe('true');
+    click('Matrices');
+    expect(entry(1, 1).value).toBe('√2/2');
+  } finally {
+    history.replaceState(null, '', original);
+  }
+});
+it('offers a selectable link when clipboard permission is unavailable', async () => {
+  const user = userEvent.setup();
+  const spy = vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
+  try {
+    await user.click(button('Share'));
+    expect((screen.getByLabelText('Workspace link') as HTMLInputElement).value).toContain(
+      '#basis=1.',
+    );
+    click('Close share dialog');
+  } finally {
+    spy.mockRestore();
+  }
+});
+it('hides free-variable labels only for inconsistent systems', () => {
+  click('Systems');
+  click('Parallel lines');
+  expect(screen.queryByText(/Free variables/)).toBeNull();
+  click('3D');
+  click('Inconsistent');
+  click('RREF');
+  expect(screen.queryByText(/Free variables/)).toBeNull();
+  click('Coincident');
+  expect(screen.getByText(/Free variables/)).toBeTruthy();
+});

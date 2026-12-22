@@ -1,7 +1,7 @@
 import { SystemsWorkspace } from './features/systems/SystemsWorkspace';
-import { initialSystem } from './features/systems/examples';
-const modes = ['Matrices', 'Vectors', 'Systems'] as const;
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { modes, defaults, restoreWorkspace, shareUrl, type MatrixTarget } from './workspace';
+import { ShareButton } from './components/ShareButton';
+import { useEffect, useCallback, useMemo, useRef, useState } from 'react';
 import { Icon } from './components/Icon';
 import { MathText } from './components/Math';
 import { matrixModel } from './features/transformations/model';
@@ -9,15 +9,13 @@ import { Guide } from './components/Guide';
 import { useTransformation } from './hooks/useTransformation';
 import { MatrixPanel } from './features/transformations/MatrixPanel';
 import { TransformationCanvas } from './features/transformations/TransformationCanvas';
-import { DEFAULT_MATRIX } from './features/transformations/presets';
 import type { Preset } from './features/transformations/presets';
 import { formatNumber, IDENTITY } from './math/linear2d';
 
 import { IDENTITY3, transformedCube, CUBE } from './math/linear3d';
 import type { Matrix } from './math/linear';
-import { DEFAULT_SPACE } from './features/transformations/presets';
 import { DiagramCanvas } from './features/space/DiagramCanvas';
-import { VectorWorkspace, initialVectors } from './features/vectors/VectorWorkspace';
+import { VectorWorkspace } from './features/vectors/VectorWorkspace';
 import { colored, numberTex, colors } from './rendering/diagram';
 function frameEquation(matrix: Matrix) {
   return (
@@ -38,17 +36,13 @@ function frameEquation(matrix: Matrix) {
 }
 
 export default function App() {
-  const [dimension, setDimension] = useState<2 | 3>(2);
-  const [mode, setMode] = useState<(typeof modes)[number]>('Matrices');
-  const [systems, setSystems] = useState(() => ({ 2: initialSystem(2), 3: initialSystem(3) }));
-  const [drafts, setDrafts] = useState({ 2: initialVectors(2), 3: initialVectors(3) });
-  const [targets, setTargets] = useState<
-    Record<2 | 3, { matrix: Matrix; presetId: string | null }>
-  >({
-    2: { matrix: DEFAULT_MATRIX, presetId: null },
-    3: { matrix: DEFAULT_SPACE, presetId: null },
-  });
-  const { matrix, presetId } = targets[dimension];
+  const [initial] = useState(defaults);
+  const [dimension, setDimension] = useState(initial.dimension);
+  const [mode, setMode] = useState(initial.mode);
+  const [systems, setSystems] = useState(initial.systems);
+  const [drafts, setDrafts] = useState(initial.drafts);
+  const [targets, setTargets] = useState(initial.targets);
+  const { matrix, presetId, notation } = targets[dimension];
   const model = useMemo(() => matrixModel(matrix), [matrix]);
   const spatial = dimension === 3;
   const [showGrid, setShowGrid] = useState(true);
@@ -57,11 +51,35 @@ export default function App() {
   const plane = useRef<HTMLElement>(null);
   const guide = useRef<HTMLDialogElement>(null);
   const { progress, playing, seek, play, pause } = useTransformation();
+  // Read the fragment after hydration so server-rendered and standalone builds agree.
+  useEffect(() => {
+    function restore(event?: HashChangeEvent) {
+      const { hash } = window.location;
+      if (
+        !hash.startsWith('#basis=') &&
+        !(event && !hash && new URL(event.oldURL).hash.startsWith('#basis='))
+      )
+        return;
+      const next = restoreWorkspace(hash);
+      setMode(next.mode);
+      setDimension(next.dimension);
+      setTargets(next.targets);
+      setSystems(next.systems);
+      setDrafts(next.drafts);
+      setShowGrid(next.showGrid);
+      setShowSquare(next.showSquare);
+      seek(next.progress);
+      setViewKey((key) => key + 1);
+    }
+    restore();
+    window.addEventListener('hashchange', restore);
+    return () => window.removeEventListener('hashchange', restore);
+  }, [seek]);
   const frame = model.frame(progress),
     info = frame.properties;
   const updateMatrix = useCallback(
-    (next: Matrix) => {
-      setTargets((prev) => ({ ...prev, [dimension]: { matrix: next, presetId: null } }));
+    (next: Matrix, notation?: MatrixTarget['notation']) => {
+      setTargets((prev) => ({ ...prev, [dimension]: { matrix: next, presetId: null, notation } }));
       seek(1);
     },
     [seek, dimension],
@@ -138,6 +156,20 @@ export default function App() {
             </button>
           ))}
         </div>
+        <ShareButton
+          getLink={() =>
+            shareUrl(window.location.href, {
+              mode,
+              dimension,
+              targets,
+              drafts,
+              systems,
+              progress,
+              showGrid,
+              showSquare,
+            })
+          }
+        />
         <button
           className="guide-button"
           aria-label="Guide"
@@ -173,6 +205,7 @@ export default function App() {
               key={dimension}
               model={model}
               presetId={presetId}
+              notation={notation}
               onChange={updateMatrix}
               onPreset={choosePreset}
             />

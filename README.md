@@ -65,6 +65,7 @@ Open the local address printed by Vite, usually [127.0.0.1:5173](http://127.0.0.
 - **Input.** Enter fractions such as `1/3` or `½`, decimals, roots such as `√2`, or `π`. Paste augmented rows such as `1 2 | 3`. The parser accepts a limited mathematical vocabulary and never evaluates JavaScript.
 - **Mathematics.** Pure TypeScript modules under [src/math](src/math) implement the computations. Systems uses reduced integer fractions for rational input. Irrational constants are approximated. Matrices and Vectors use floating-point arithmetic.
 - **Rendering.** React synchronizes the controls, KaTeX expressions and SVG diagrams. Three.js supplies the orthographic camera, projection and orbit controls. The diagram is a finite view of the underlying geometry.
+- **Sharing.** Choose Share to copy a snapshot of both dimensions across all three workspaces, including the elimination step. Anyone with the link can read those inputs. The browser stores them in the URL fragment and recomputes the math when opened. Camera positions stay local.
 - **Interaction.** Tab to the 2D matrix handles and move them with arrow keys. Focus a 3D view to orbit with arrows or press Home to reset the camera. Reduced-motion preferences are respected. Inputs persist while switching workspaces during a session.
 
 Read the [architecture guide](docs/architecture.md) for worked examples, numerical limits and the path from equations to graphics.

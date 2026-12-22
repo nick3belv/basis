@@ -1,35 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 
+import type { MatrixTarget } from '../../workspace';
 import { formatNumber } from '../../math/linear2d';
 import type { Matrix } from '../../math/linear';
 import { parseMatrixEntry, parseMatrixRows } from './input';
 
 function Entry({
   value,
+  text,
   row,
   column,
   onChange,
 }: {
   value: number;
+  text?: string | null;
   row: number;
   column: number;
-  onChange: (value: number) => void;
+  onChange: (value: number, text: string | null) => void;
 }) {
-  const [draft, setDraft] = useState(formatNumber(value, 5));
+  const [draft, setDraft] = useState(text ?? formatNumber(value, 5));
   const [editing, setEditing] = useState(false);
-  const original = useRef(value);
-  const notation = useRef<string | null>(null);
-  const display = (number: number) =>
-    notation.current && parseMatrixEntry(notation.current) === number
-      ? notation.current
-      : formatNumber(number, 5);
-  const cancelled = useRef<number | null>(null);
+  const original = useRef({ value, text });
   useEffect(() => {
-    if (!editing) {
-      if (notation.current && parseMatrixEntry(notation.current) !== value) notation.current = null;
-      setDraft(display(value));
-    }
-  }, [value, editing]);
+    if (!editing) setDraft(text ?? formatNumber(value, 5));
+  }, [value, text, editing]);
   const valid = parseMatrixEntry(draft) !== null;
   const errorId = `entry-${row}-${column}-error`;
   return (
@@ -46,28 +40,23 @@ function Entry({
         spellCheck={false}
         value={draft}
         onFocus={(event) => {
-          original.current = value;
-          cancelled.current = null;
+          original.current = { value, text };
           setEditing(true);
-          setDraft(notation.current ?? String(value));
+          setDraft(text ?? String(value));
           event.currentTarget.select();
         }}
         onChange={(event) => {
           setDraft(event.target.value);
           const next = parseMatrixEntry(event.target.value);
-          if (next !== null) onChange(next);
+          if (next !== null) {
+            const raw = event.target.value.trim();
+            onChange(next, /[√π½⅓⅔¼¾⅛⅜⅝⅞⁄/]/.test(raw) ? raw : null);
+          }
         }}
-        onBlur={() => {
-          setEditing(false);
-          if (cancelled.current === null && valid && /[√π½⅓⅔¼¾⅛⅜⅝⅞⁄/]/.test(draft))
-            notation.current = draft.trim();
-          setDraft(display(cancelled.current ?? value));
-          cancelled.current = null;
-        }}
+        onBlur={() => setEditing(false)}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
-            cancelled.current = original.current;
-            onChange(original.current);
+            onChange(original.current.value, original.current.text ?? null);
             event.currentTarget.blur();
           } else if (event.key === 'Enter') event.currentTarget.blur();
         }}
@@ -83,10 +72,12 @@ function Entry({
 
 export function MatrixEditor({
   matrix,
+  notation,
   onChange,
 }: {
   matrix: Matrix;
-  onChange: (matrix: Matrix) => void;
+  notation?: MatrixTarget['notation'];
+  onChange: (matrix: Matrix, notation?: MatrixTarget['notation']) => void;
 }) {
   const dimension = matrix.length === 3 ? 3 : 2;
   return (
@@ -111,12 +102,15 @@ export function MatrixEditor({
             <Entry
               key={`${row}${column}`}
               value={value}
+              text={notation?.[row][column]}
               row={row}
               column={column}
-              onChange={(value) => {
+              onChange={(value, text) => {
                 const next = matrix.map((r) => [...r]);
                 next[row][column] = value;
-                onChange(next);
+                const labels = matrix.map((r, i) => r.map((_, j) => notation?.[i][j] ?? null));
+                labels[row][column] = text;
+                onChange(next, labels);
               }}
             />
           )),
