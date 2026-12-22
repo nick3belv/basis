@@ -3,7 +3,16 @@ import { useEffect, useRef, useState } from 'react';
 import type { MatrixTarget } from '../../workspace';
 import { formatNumber } from '../../math/linear2d';
 import type { Matrix } from '../../math/linear';
-import { parseMatrixEntry, parseMatrixRows } from './input';
+import { matrixTokens, parseMatrixEntry, parseMatrixRows } from './input';
+
+// Keep typed precision when a shortened display would hide dependence.
+function preciseDecimal(text: string, value: number) {
+  return (
+    text.length <= 128 &&
+    /[.eE]/.test(text) &&
+    (text.replace(/[^0-9]/g, '').length > 15 || Number(formatNumber(value, 5)) !== value)
+  );
+}
 
 function Entry({
   value,
@@ -50,7 +59,7 @@ function Entry({
           const next = parseMatrixEntry(event.target.value);
           if (next !== null) {
             const raw = event.target.value.trim();
-            onChange(next, /[√π½⅓⅔¼¾⅛⅜⅝⅞⁄/]/.test(raw) ? raw : null);
+            onChange(next, /[√π½⅓⅔¼¾⅛⅜⅝⅞⁄/]/.test(raw) || preciseDecimal(raw, next) ? raw : null);
           }
         }}
         onBlur={() => setEditing(false)}
@@ -88,7 +97,12 @@ export function MatrixEditor({
         if (rows) {
           event.preventDefault();
           (event.target as HTMLInputElement).blur();
-          onChange(rows);
+          onChange(
+            rows,
+            matrixTokens(text).map((row, i) =>
+              row.map((t, j) => (/[⅓⅔⁄/√π]/.test(t) || preciseDecimal(t, rows[i][j]) ? t : null)),
+            ),
+          );
         }
       }}
       className="matrix-editor"

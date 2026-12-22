@@ -51,8 +51,10 @@ function minors(m: Mat3) {
   const rank = triple ? 3 : pairs.some(Boolean) ? 2 : decimals.some((x) => x.n) ? 1 : 0;
   return { rank, determinant: Number(String(triple) + 'e' + 3 * power) };
 }
-export function describe3(m: Mat3) {
-  const { rank, determinant } = minors(m);
+export function describe3(
+  m: Mat3,
+  { rank, determinant }: { rank: number; determinant: number } = minors(m),
+) {
   const max = Math.max(...m.flat().map(Math.abs));
   return {
     rank,
@@ -67,3 +69,12 @@ export function describe3(m: Mat3) {
 export function determinant3(m: Mat3) {
   return minors(m).determinant;
 }
+
+export const cubeFaces = [
+  [0, 1, 3, 2],
+  [4, 5, 7, 6],
+  [0, 1, 5, 4],
+  [2, 3, 7, 6],
+  [0, 2, 6, 4],
+  [1, 3, 7, 5],
+];

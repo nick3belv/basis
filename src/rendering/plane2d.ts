@@ -48,9 +48,12 @@ export function clipLine(point: Vec2, direction: Vec2, bounds: Bounds): Segment 
  * the picture. Every rendered line is an exact image of an integer grid line.
  * The returned stride is disclosed in the view whenever lines are omitted.
  */
-export function gridLines(matrix: Mat2, bounds: Bounds): { segments: Segment[]; stride: number } {
+export function gridLines(
+  matrix: Mat2,
+  bounds: Bounds,
+  det = determinant(matrix),
+): { segments: Segment[]; stride: number } {
   const [u, v] = basisImages(matrix);
-  const det = determinant(matrix);
   if (det === 0) {
     const direction = Math.hypot(...u) >= Math.hypot(...v) ? u : v;
     const line = clipLine([0, 0], direction, bounds);

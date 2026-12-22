@@ -7,6 +7,7 @@ import { MathText } from './components/Math';
 import { matrixModel } from './features/transformations/model';
 import { Guide } from './components/Guide';
 import { useTransformation } from './hooks/useTransformation';
+import { SubspaceExplorer } from './features/transformations/SubspaceExplorer';
 import { MatrixPanel } from './features/transformations/MatrixPanel';
 import { TransformationCanvas } from './features/transformations/TransformationCanvas';
 import type { Preset } from './features/transformations/presets';
@@ -41,9 +42,10 @@ export default function App() {
   const [mode, setMode] = useState(initial.mode);
   const [systems, setSystems] = useState(initial.systems);
   const [drafts, setDrafts] = useState(initial.drafts);
+  const [explorer, setExplorer] = useState(initial.explorer);
   const [targets, setTargets] = useState(initial.targets);
   const { matrix, presetId, notation } = targets[dimension];
-  const model = useMemo(() => matrixModel(matrix), [matrix]);
+  const model = useMemo(() => matrixModel(matrix, notation), [matrix, notation]);
   const spatial = dimension === 3;
   const [showGrid, setShowGrid] = useState(true);
   const [showSquare, setShowSquare] = useState(true);
@@ -64,6 +66,7 @@ export default function App() {
       setMode(next.mode);
       setDimension(next.dimension);
       setTargets(next.targets);
+      setExplorer(next.explorer);
       setSystems(next.systems);
       setDrafts(next.drafts);
       setShowGrid(next.showGrid);
@@ -77,15 +80,24 @@ export default function App() {
   }, [seek]);
   const frame = model.frame(progress),
     info = frame.properties;
+  const releaseExample = useCallback(() => {
+    setExplorer((prev) =>
+      typeof prev.probes[dimension] === 'number'
+        ? { ...prev, probes: { ...prev.probes, [dimension]: initial.explorer.probes[dimension] } }
+        : prev,
+    );
+  }, [dimension, initial]);
   const updateMatrix = useCallback(
     (next: Matrix, notation?: MatrixTarget['notation']) => {
+      releaseExample();
       setTargets((prev) => ({ ...prev, [dimension]: { matrix: next, presetId: null, notation } }));
       seek(1);
     },
-    [seek, dimension],
+    [seek, dimension, releaseExample],
   );
   const choosePreset = useCallback(
     (preset: Preset<Matrix>) => {
+      releaseExample();
       setTargets((prev) => ({
         ...prev,
         [dimension]: { matrix: preset.matrix, presetId: preset.id },
@@ -100,10 +112,14 @@ export default function App() {
       }
       seek(1);
     },
-    [seek, dimension],
+    [seek, dimension, releaseExample],
   );
   const reset = () => {
     updateMatrix(spatial ? IDENTITY3 : IDENTITY);
+    setExplorer((prev) => ({
+      ...prev,
+      probes: { ...prev.probes, [dimension]: initial.explorer.probes[dimension] },
+    }));
     setShowGrid(true);
     setShowSquare(true);
     setViewKey((key) => key + 1);
@@ -162,6 +178,7 @@ export default function App() {
               mode,
               dimension,
               targets,
+              explorer,
               drafts,
               systems,
               progress,
@@ -209,126 +226,150 @@ export default function App() {
               onChange={updateMatrix}
               onPreset={choosePreset}
             />
-            <section ref={plane} className="visualizer" aria-label="Transformation visualizer">
-              <div className="frame-summary">
-                <div className="frame-equation">
-                  <span className="caption">Current transformation</span>
-                  <MathText tex={frameEquation(frame.transform)} />
-                </div>
-                <div className="frame-measures">
-                  {spatial && (
-                    <div className="frame-rank">
-                      <span className="caption">Rank</span>
-                      <span data-testid="frame-rank">{info.rank}</span>
-                    </div>
-                  )}
-                  <div>
-                    <span className="caption">{spatial ? 'Volume' : 'Area'}</span>
-                    <output data-testid={spatial ? 'frame-volume' : 'frame-area'}>
-                      {formatNumber('volumeScale' in info ? info.volumeScale : info.areaScale)}
-                      <span className="unit"> {spatial ? 'unit³' : 'unit²'}</span>
-                    </output>
-                  </div>
-                  <div>
-                    <span className="caption">Orientation</span>
-                    <span data-testid="frame-orientation">{info.orientation}</span>
-                  </div>
-                </div>
-              </div>
-              {'cube' in frame ? (
-                <DiagramCanvas
-                  key={viewKey}
-                  spatial
-                  grid={showGrid}
-                  reference={showSquare}
-                  cube={frame.cube}
-                  fit={[...CUBE, ...transformedCube(frame.target)]}
-                  diagram={{
-                    arrows: frame.basis.map((to, i) => ({
-                      from: [0, 0, 0],
-                      to,
-                      color: colors[i],
-                      label: ['e₁′', 'e₂′', 'e₃′'][i],
-                    })),
-                    guides: [],
-                  }}
-                  description={
-                    'Transformed cube. Volume ' +
-                    formatNumber(frame.properties.volumeScale) +
-                    '. Orientation ' +
-                    info.orientation +
-                    '.'
-                  }
-                />
+            <section
+              ref={plane}
+              className={explorer.open ? 'visualizer exploring' : 'visualizer'}
+              aria-label="Transformation visualizer"
+            >
+              {explorer.open ? (
+                <SubspaceExplorer model={model} state={explorer} onChange={setExplorer} />
               ) : (
-                <TransformationCanvas
-                  key={viewKey}
-                  frame={frame}
-                  target={frame.target}
-                  editable={progress === 1 && !playing}
-                  grid={showGrid}
-                  square={showSquare}
-                  onChange={updateMatrix}
-                />
+                <>
+                  <div className="frame-summary">
+                    <div className="frame-equation">
+                      <span className="caption">Current transformation</span>
+                      <MathText tex={frameEquation(frame.transform)} />
+                    </div>
+                    <div className="frame-measures">
+                      {spatial && (
+                        <div className="frame-rank">
+                          <span className="caption">Rank</span>
+                          <span data-testid="frame-rank">{info.rank}</span>
+                        </div>
+                      )}
+                      <div>
+                        <span className="caption">{spatial ? 'Volume' : 'Area'}</span>
+                        <output data-testid={spatial ? 'frame-volume' : 'frame-area'}>
+                          {formatNumber('volumeScale' in info ? info.volumeScale : info.areaScale)}
+                          <span className="unit"> {spatial ? 'unit³' : 'unit²'}</span>
+                        </output>
+                      </div>
+                      <div>
+                        <span className="caption">Orientation</span>
+                        <span data-testid="frame-orientation">{info.orientation}</span>
+                      </div>
+                    </div>
+                  </div>
+                  {'cube' in frame ? (
+                    <DiagramCanvas
+                      key={viewKey}
+                      spatial
+                      grid={showGrid}
+                      reference={showSquare}
+                      cube={frame.cube}
+                      fit={[...CUBE, ...transformedCube(frame.target)]}
+                      diagram={{
+                        arrows: frame.basis.map((to, i) => ({
+                          from: [0, 0, 0],
+                          to,
+                          color: colors[i],
+                          label: ['e₁′', 'e₂′', 'e₃′'][i],
+                        })),
+                        guides: [],
+                      }}
+                      description={
+                        'Transformed cube. Volume ' +
+                        formatNumber(frame.properties.volumeScale) +
+                        '. Orientation ' +
+                        info.orientation +
+                        '.'
+                      }
+                    />
+                  ) : (
+                    <TransformationCanvas
+                      key={viewKey}
+                      frame={frame}
+                      target={frame.target}
+                      editable={progress === 1 && !playing}
+                      grid={showGrid}
+                      square={showSquare}
+                      onChange={updateMatrix}
+                    />
+                  )}
+                  <div className="playback">
+                    <button
+                      className={`play-button ${playing ? 'playing' : ''}`}
+                      onClick={playing ? pause : play}
+                      aria-label={playing ? 'Pause transformation' : 'Animate transformation'}
+                    >
+                      <Icon name={playing ? 'pause' : 'play'} size={18} />
+                      <span>{playing ? 'Pause' : 'Animate'}</span>
+                    </button>
+                    <div className="timeline">
+                      <div className="timeline-labels">
+                        <label htmlFor="progress">Transformation</label>
+                        <output htmlFor="progress">{Number((progress * 100).toFixed(1))}%</output>
+                      </div>
+                      <input
+                        id="progress"
+                        aria-label="Transformation progress"
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.001"
+                        value={progress}
+                        onChange={(e) => seek(Number(e.target.value))}
+                      />
+                      <div className="timeline-endpoints">
+                        <span>Identity</span>
+                        <span>Target</span>
+                      </div>
+                    </div>
+                    <button
+                      className="reset-button"
+                      aria-label="Reset transformation"
+                      onClick={reset}
+                    >
+                      <Icon name="reset" size={18} />
+                      <span>Reset</span>
+                    </button>
+                  </div>
+                  <div className="workspace-footer">
+                    <div className="layer-toggles">
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={showGrid}
+                          onChange={(e) => setShowGrid(e.target.checked)}
+                        />
+                        {spatial ? 'Reference grid' : 'Transformed grid'}
+                      </label>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={showSquare}
+                          onChange={(e) => setShowSquare(e.target.checked)}
+                        />
+                        {spatial ? 'Unit cube' : 'Unit square'}
+                      </label>
+                    </div>
+                    <span className="path-note">
+                      <MathText tex="A(t)=(1-t)I+tA" />
+                    </span>
+                    <button
+                      className="open-spaces"
+                      onClick={() => {
+                        pause();
+                        setExplorer({ ...explorer, open: true });
+                        if (window.matchMedia('(max-width: 850px)').matches)
+                          plane.current?.scrollIntoView?.({ block: 'start' });
+                      }}
+                    >
+                      Subspaces <span aria-hidden="true">→</span>
+                    </button>
+                  </div>
+                </>
               )}
-              <div className="playback">
-                <button
-                  className={`play-button ${playing ? 'playing' : ''}`}
-                  onClick={playing ? pause : play}
-                  aria-label={playing ? 'Pause transformation' : 'Animate transformation'}
-                >
-                  <Icon name={playing ? 'pause' : 'play'} size={18} />
-                  <span>{playing ? 'Pause' : 'Animate'}</span>
-                </button>
-                <div className="timeline">
-                  <div className="timeline-labels">
-                    <label htmlFor="progress">Transformation</label>
-                    <output htmlFor="progress">{Number((progress * 100).toFixed(1))}%</output>
-                  </div>
-                  <input
-                    id="progress"
-                    aria-label="Transformation progress"
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.001"
-                    value={progress}
-                    onChange={(e) => seek(Number(e.target.value))}
-                  />
-                  <div className="timeline-endpoints">
-                    <span>Identity</span>
-                    <span>Target</span>
-                  </div>
-                </div>
-                <button className="reset-button" aria-label="Reset transformation" onClick={reset}>
-                  <Icon name="reset" size={18} />
-                  <span>Reset</span>
-                </button>
-              </div>
-              <div className="workspace-footer">
-                <div className="layer-toggles">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={showGrid}
-                      onChange={(e) => setShowGrid(e.target.checked)}
-                    />
-                    {spatial ? 'Reference grid' : 'Transformed grid'}
-                  </label>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={showSquare}
-                      onChange={(e) => setShowSquare(e.target.checked)}
-                    />
-                    {spatial ? 'Unit cube' : 'Unit square'}
-                  </label>
-                </div>
-                <span className="path-note">
-                  <MathText tex="A(t)=(1-t)I+tA" />
-                  <span>Straight paths</span>
-                </span>
-              </div>
             </section>
           </>
         )}

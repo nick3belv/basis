@@ -142,6 +142,16 @@ Dragging performs the inverse conversion. `getScreenCTM().inverse()` converts br
 
 Pointer capture keeps dragging active if the pointer leaves the vector handle. Keyboard movement offers an alternative to dragging. SVG focus targets remain available to assistive technology, while decorative grid labels are hidden from its reading order.
 
+## Column space and null space
+
+Open **Subspaces** beneath a matrix transformation. This pauses the animation and compares the input and output of the target A. Returning to the transformation restores its paused frame. Share links preserve the two visibility settings and a separate input vector per dimension.
+
+[The subspace module](../src/math/subspaces.ts) reduces [A | 0] with the same solver as Systems. Each pivot selects a column of the original A for the image basis. Row operations preserve the kernel but can change the image. Setting each free variable to one in turn, with the others zero, yields a basis for the kernel. Each column is either a pivot or a free variable, so rank plus nullity equals the number of input coordinates.
+
+For example, the 2D Collapse preset has columns (1, ½) and (2, 1). The second is twice the first, so the output lies on one line. The input (−2, 1) cancels those columns exactly. Its multiples form a different line in the input plane. Rank and nullity are both one.
+
+The model uses reduced fractions for supported rational entries and round-trip decimal values for floating-point coordinates. The determinant follows from the same elimination, reversing row swaps and scalings when the matrix has full rank. A rank-deficient square matrix has determinant zero. The renderer converts coordinates to numbers after reduction and flags separate scaling for extreme magnitudes.
+
 ## Floating-point precision
 
 JavaScript uses floating-point numbers. A rotation computed with sine and cosine is generally not exactly representable. Calculations retain full precision; only the displayed text is rounded. Small nonzero values use scientific notation instead of silently displaying zero.
@@ -173,7 +183,7 @@ Select 3D, Reflect and set the slider to 50%. Reflection in the xy-plane maps (x
 
 The three columns a, b and c span the transformed cube. The vector b × c is perpendicular to a base face and its length equals the base area. Taking the dot product with a multiplies that area by the signed height. That gives det A = a · (b × c). In `math/linear3d.ts` we expand this product and check all nine 2 × 2 minors if the determinant vanishes. A nonzero minor proves that at least two directions remain. If all vanish, a nonzero entry distinguishes a line from the origin.
 
-For determinant and rank only, the spatial module converts each finite number’s round-trip decimal representation to an integer with a common decimal scale. BigInt keeps cancellation consistent for those decimals, including proportional rows. Parsing fractions, roots and π still produces floating-point approximations. This is numerical mathematics and symbolic identities can be lost. A separate sensitivity warning uses the determinant divided by the cube of the largest entry magnitude.
+For intermediate animation frames, the spatial module converts each finite number’s round-trip decimal representation to an integer with a common decimal scale. BigInt keeps cancellation consistent for those decimals, including proportional rows. Parsing fractions, roots and π still produces floating-point approximations. This is numerical mathematics and symbolic identities can be lost. A separate sensitivity warning uses the determinant divided by the cube of the largest entry magnitude.
 
 ## A worked projection
 

@@ -9,6 +9,7 @@ import {
   SPACE_PRESETS,
 } from './features/transformations/presets';
 import { parseMatrixEntry, parseVector } from './features/transformations/input';
+import { matrixModel } from './features/transformations/model';
 import { initialVectors, operations, type VectorDraft } from './features/vectors/model';
 
 export const modes = ['Matrices', 'Vectors', 'Systems'] as const;
@@ -17,7 +18,18 @@ export type MatrixTarget = {
   presetId: string | null;
   notation?: (string | null)[][];
 };
+export type Explorer = {
+  open: boolean;
+  column: boolean;
+  kernel: boolean;
+  // A number selects an exact null-basis vector, even if its entries repeat.
+  probes: Record<Dimension, string | number>;
+};
+export function defaultExplorer(): Explorer {
+  return { open: false, column: true, kernel: true, probes: { 2: '(2, 1)', 3: '(2, 1, 1)' } };
+}
 export type Workspace = {
+  explorer: Explorer;
   mode: (typeof modes)[number];
   dimension: Dimension;
   targets: Record<Dimension, MatrixTarget>;
@@ -32,6 +44,7 @@ export function defaults(): Workspace {
   return {
     dimension: 2,
     mode: 'Matrices',
+    explorer: defaultExplorer(),
     targets: {
       2: { matrix: DEFAULT_MATRIX, presetId: null },
       3: { matrix: DEFAULT_SPACE, presetId: null },
@@ -115,6 +128,27 @@ function readSystem(data: unknown, n: Dimension): SystemState {
   return { ...system, step };
 }
 
+function readExplorer(value: unknown): Explorer {
+  check(record(value));
+  const { open, column, kernel, probes } = value;
+  check(
+    typeof open === 'boolean' &&
+      typeof column === 'boolean' &&
+      typeof kernel === 'boolean' &&
+      record(probes),
+  );
+  const restored = defaultExplorer();
+  for (const n of dimensions) {
+    const probe = probes[n];
+    check(
+      (input(probe) && parseVector(probe, n)) ||
+        (typeof probe === 'number' && Number.isInteger(probe) && probe >= 0 && probe < n),
+    );
+    restored.probes[n] = probe;
+  }
+  return { open, column, kernel, probes: restored.probes };
+}
+
 export function restoreWorkspace(hash: string): Workspace {
   const state = defaults();
   if (!hash.startsWith(prefix) || hash.length > limit) return state;
@@ -126,6 +160,7 @@ export function restoreWorkspace(hash: string): Workspace {
     const data: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
     check(record(data));
     const { dimension, mode, progress = 1, grid = true, square = true } = data;
+    if (data.explorer !== undefined) state.explorer = readExplorer(data.explorer);
     const selected = modes.find((m) => m === mode);
     check(selected && (dimension === 2 || dimension === 3));
     check(typeof progress === 'number' && progress >= 0 && progress <= 1);
@@ -135,6 +170,11 @@ export function restoreWorkspace(hash: string): Workspace {
         v = data['v' + n],
         s = data['s' + n];
       if (m !== undefined) state.targets[n] = readMatrix(m, n);
+      const probe = state.explorer.probes[n];
+      if (typeof probe === 'number') {
+        const { matrix, notation } = state.targets[n];
+        check(probe < matrixModel(matrix, notation).spaces.nullity);
+      }
       if (v !== undefined) state.drafts[n] = readVectors(v, n);
       if (s !== undefined) state.systems[n] = readSystem(s, n);
     }
@@ -148,6 +188,18 @@ export function restoreWorkspace(hash: string): Workspace {
 export function shareUrl(href: string, state: Workspace) {
   const { dimension, mode, targets, drafts, systems, progress, showGrid, showSquare } = state;
   const data: Record<string, unknown> = { mode, dimension };
+  const explorer = { ...state.explorer, probes: { ...state.explorer.probes } };
+  for (const n of dimensions) {
+    const probe = explorer.probes[n];
+    if (
+      typeof probe === 'string' &&
+      !parseVector(probe, n) &&
+      !(mode === 'Matrices' && explorer.open && n === dimension)
+    )
+      explorer.probes[n] = defaultExplorer().probes[n];
+  }
+  if (JSON.stringify(explorer) !== JSON.stringify(defaultExplorer()))
+    data.explorer = readExplorer(explorer);
   if (progress !== 1) data.progress = progress;
   if (!showGrid) data.grid = false;
   if (!showSquare) data.square = false;

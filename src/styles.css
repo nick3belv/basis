@@ -1518,3 +1518,208 @@
     }
   }
 }
+
+.basis-app {
+  & .open-spaces,
+  & .space-top button,
+  & .null-example {
+    color: var(--cyan);
+    font-weight: 500;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+  & .workspace-footer {
+    column-gap: 12px;
+    row-gap: 0;
+  }
+  & .exploring {
+    height: auto;
+  }
+  & .space-explorer {
+    display: flex;
+    flex-direction: column;
+    min-height: max(680px, calc(100dvh - 66px));
+    --inset: clamp(16px, 2.4vw, 40px);
+  }
+  & .space-top,
+  & .space-title,
+  & .probe-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+  }
+  & .space-top,
+  & .probe-controls {
+    padding: 18px var(--inset);
+  }
+  & .space-top h2 {
+    font-size: 1.22rem;
+    font-weight: 450;
+  }
+  & .dimension-note {
+    font-size: 0.83rem;
+    margin-top: 3px;
+  }
+  & .space-top b {
+    font-weight: 600;
+  }
+  & .space-pair {
+    grid-template-rows: auto minmax(285px, 1fr) auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-block: 1px solid var(--line);
+    flex: 1;
+  }
+  & .space-pane {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .space-pane + .space-pane {
+    border-left: 1px solid var(--line);
+  }
+  & .space-title,
+  & .space-basis {
+    padding: 12px var(--inset);
+    font-size: 0.94rem;
+  }
+  & .space-title {
+    background: #0b0e12;
+  }
+  & .space-title .caption {
+    margin: 0;
+  }
+  & .space-title label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 32px;
+    cursor: pointer;
+  }
+  & .space-title input {
+    width: 16px;
+    height: 16px;
+    accent-color: currentColor;
+    color: inherit;
+    margin: 0;
+  }
+  & .basis-heading {
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  & .basis-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 12px;
+    align-items: center;
+    min-height: 38px;
+    padding-block: 3px;
+    overflow-x: auto;
+  }
+  & .basis-list > span,
+  & .probe-result {
+    white-space: nowrap;
+  }
+  & .space-basis {
+    border-top: 1px solid var(--line);
+    min-width: 0;
+  }
+  & .probe-line .vector-field {
+    margin: 0;
+    flex: 0 1 240px;
+    min-width: 0;
+  }
+  & .probe-line input {
+    padding: 9px 12px;
+  }
+  & .probe-result {
+    flex: 1 0 max-content;
+    max-width: 100%;
+    overflow-x: auto;
+    padding-block: 8px;
+  }
+  & .probe-controls p {
+    font-size: 0.92rem;
+  }
+  & .probe-note {
+    margin: 14px 0 6px;
+    color: #e2e6eb;
+  }
+  & .space-pane .canvas-bottomline {
+    justify-content: flex-end;
+  }
+  & .space-pane .canvas-bottomline > span {
+    display: none;
+  }
+  @media (max-width: 1100px) {
+    & .space-title {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+    }
+    & .space-explorer {
+      --inset: 16px;
+    }
+  }
+  @media (max-width: 850px) {
+    & .space-explorer {
+      min-height: 0;
+    }
+    & .space-pair {
+      grid-template-rows: auto auto auto;
+    }
+    & .space-pane .canvas-wrap {
+      height: clamp(220px, 35dvh, 350px);
+    }
+  }
+  @media (max-width: 570px) {
+    & .space-explorer {
+      --inset: 12px;
+    }
+    & .space-title,
+    & .space-basis {
+      padding-block: 8px;
+      font-size: 0.82rem;
+    }
+    & .space-top,
+    & .probe-controls {
+      padding-block: 12px;
+    }
+    & .space-top h2 {
+      font-size: 1rem;
+    }
+    & .space-top button {
+      font-size: 0.8rem;
+    }
+    & .space-pane .canvas-bottomline {
+      justify-content: center;
+    }
+    & .probe-line {
+      column-gap: 12px;
+    }
+    & .probe-line .vector-field {
+      flex: 1 1 145px;
+    }
+    & .probe-line input {
+      font-size: 1rem;
+      padding-inline: 6px;
+    }
+    & .probe-result {
+      flex: 1 0 max-content;
+      font-size: 0.9rem;
+    }
+    & .probe-controls p {
+      font-size: 0.86rem;
+    }
+    & .space-pane .caption {
+      font-size: 0.75rem;
+    }
+    & .open-spaces {
+      font-size: 0.83rem;
+    }
+  }
+}

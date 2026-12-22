@@ -38,7 +38,7 @@ function segment(center: Vector, direction: Vector, size: number) {
   const delta = scale(direction, size);
   return [subtract(center, delta), add(center, delta)];
 }
-function patch(center: Vector, normal: Vector, size: number) {
+export function patch(center: Vector, normal: Vector, size: number) {
   const edge = unit(cross(normal, Math.abs(normal[2]) > 0.9 ? [0, 1, 0] : [0, 0, 1]))!;
   const [a, b] = segment(center, edge, size);
   const second = cross(normal, edge);

@@ -66,7 +66,10 @@ export const TransformationCanvas = memo(function TransformationCanvas({
   }, []);
   const bounds = useMemo(() => visibleBounds(view), [view]);
   const reference = useMemo(() => gridLines(IDENTITY, bounds), [bounds]);
-  const transformed = useMemo(() => gridLines(matrix, bounds), [matrix, bounds]);
+  const transformed = useMemo(
+    () => gridLines(matrix, bounds, frame.properties.determinant),
+    [matrix, bounds, frame.properties.determinant],
+  );
   const basis = frame.basis;
   const endpoints = basis.map((v) => worldToScreen(v, view));
   const offsets = handleOffsets(endpoints[0], endpoints[1]);

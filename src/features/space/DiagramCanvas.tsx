@@ -2,14 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import { OrthographicCamera, Vector3, Spherical } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { Vector } from '../../math/linear';
-import { CUBE } from '../../math/linear3d';
+import { CUBE, cubeFaces as faces } from '../../math/linear3d';
 import { formatNumber } from '../../math/linear2d';
 import { Icon } from '../../components/Icon';
 import type { Diagram } from '../../rendering/diagram';
 
+import { SubspaceLayer, type SpaceLayer } from '../transformations/SubspaceLayer';
 import { SystemLayer } from '../systems/SystemLayer';
 import type { SystemGeometry } from '../systems/geometry';
 type Props = {
+  space?: SpaceLayer;
   system?: SystemGeometry;
   diagram: Diagram;
   spatial: boolean;
@@ -19,14 +21,6 @@ type Props = {
   grid?: boolean;
   description: string;
 };
-const faces = [
-  [0, 1, 3, 2],
-  [4, 5, 7, 6],
-  [0, 1, 5, 4],
-  [2, 3, 7, 6],
-  [0, 2, 6, 4],
-  [1, 3, 7, 5],
-];
 const axes = [
   [1, 0, 0],
   [0, 1, 0],
@@ -120,6 +114,7 @@ function Scene({
   grid = true,
   description,
   system,
+  space,
 }: Props) {
   const { ref, camera, width, height, zoom, rotate, reset } = useCamera(spatial, Boolean(system));
   const points = fit ?? [
@@ -136,13 +131,19 @@ function Scene({
     lo.min(vec(p));
     hi.max(vec(p));
   }
-  const center = system ? vec(system.focus) : lo.clone().add(hi).multiplyScalar(0.5);
-  const radius = system
-    ? system.range * (spatial ? 1.16 : 1)
-    : Math.max(...points.map((p) => vec(p).distanceTo(center))) || 1;
+  const center = space
+    ? vec(origin)
+    : system
+      ? vec(system.focus)
+      : lo.clone().add(hi).multiplyScalar(0.5);
+  const radius = space
+    ? space.range * 1.16
+    : system
+      ? system.range * (spatial ? 1.16 : 1)
+      : Math.max(...points.map((p) => vec(p).distanceTo(center))) || 1;
   // Plane patches are bounded by the same sphere throughout elimination.
   // Reserve the controls at the bottom, then fill the shorter available axis.
-  const planes = spatial && system;
+  const planes = space || (spatial && system);
   const span = Math.max(
     1,
     planes ? Math.min(width - 36, height - 64) / 2 : Math.min(width - 72, height - 106) * 0.47,
@@ -212,9 +213,11 @@ function Scene({
         aria-label={
           spatial
             ? '3D view. Drag or use arrow keys to orbit.'
-            : system
-              ? '2D system of equations'
-              : '2D vector view'
+            : space
+              ? '2D ' + space.name + ' view'
+              : system
+                ? '2D system of equations'
+                : '2D vector view'
         }
         onKeyDown={(e) => {
           if (spatial && e.key.startsWith('Arrow')) {
@@ -295,6 +298,7 @@ function Scene({
               </g>
             );
           })}
+          {space && <SubspaceLayer space={space} spatial={spatial} xy={xy} />}
           {reference && solid(CUBE, true)}
           {cube && solid(cube, false)}
           {diagram.face && (
@@ -350,7 +354,7 @@ function Scene({
                   }
                 >
                   {length < 2 ? (
-                    <circle r={4} />
+                    <circle r={space ? 7 : 4} />
                   ) : (
                     <>
                       <line

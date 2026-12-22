@@ -46,25 +46,24 @@ export function parseMatrixEntry(text: string, limit = 10): number | null {
 }
 
 /** Accept ordinary rows copied from notes, including Unicode matrix brackets. */
-export function parseMatrixRows(text: string, dimension: 2 | 3 = 2): Mat2 | Mat3 | null {
+export function matrixTokens(text: string) {
   const rows = text
     .trim()
     .replace(/\]\s*,?\s*\[/g, '\n')
     .replace(/[⎡⎤⎣⎦⎢⎥[\]]/g, '')
     .trim()
     .split(/\r?\n|;/);
+  return rows.map((row) => row.trim().split(/[\s,]+/));
+}
+export function parseMatrixRows(text: string, dimension: 2 | 3 = 2): Mat2 | Mat3 | null {
+  const rows = matrixTokens(text);
   if (rows.length !== dimension) return null;
-  const parsed = rows.map((row) =>
-    row
-      .trim()
-      .split(/[\s,]+/)
-      .map((token) => parseMatrixEntry(token)),
-  );
+  const parsed = rows.map((row) => row.map((token) => parseMatrixEntry(token)));
   if (parsed.some((row) => row.length !== dimension || row.includes(null))) return null;
   return parsed as unknown as Mat2 | Mat3;
 }
 
-export function parseVector(text: string, dimension: 2 | 3) {
+export function vectorTokens(text: string) {
   const source = text
     .trim()
     .replaceAll('⎡', '')
@@ -77,9 +76,11 @@ export function parseVector(text: string, dimension: 2 | 3) {
   const close = brackets[source[0]];
   if (close && !source.endsWith(close)) return null;
   const body = (close ? source.slice(1, -1) : source).trim();
-  const values = body
-    .split(body.includes(',') ? ',' : /\s+/)
-    .map((token) => parseMatrixEntry(token, 1e100));
+  return body.split(body.includes(',') ? ',' : /\s+/).map((x) => x.trim());
+}
+export function parseVector(text: string, dimension: 2 | 3) {
+  const values = vectorTokens(text)?.map((token) => parseMatrixEntry(token, 1e100));
+  if (!values) return null;
   if (values.length !== dimension || values.includes(null)) return null;
   return values as number[];
 }

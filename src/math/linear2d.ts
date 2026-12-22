@@ -1,6 +1,7 @@
 /** Row-major matrices acting on column vectors: [[a,b],[c,d]] · [x,y].
  * No rendering, React, or animation dependencies belong in this module.
  */
+import { Rational } from './rational';
 import { interpolateLinearMaps } from './linear';
 
 export type Vec2 = readonly [x: number, y: number];
@@ -23,7 +24,11 @@ export function transformVector(matrix: Mat2, [x, y]: Vec2): Vec2 {
 }
 
 export function determinant([[a, b], [c, d]]: Mat2): number {
-  return a * d - b * c;
+  const decimal = (x: number) => Rational.decimal(String(x));
+  return decimal(a)
+    .mul(decimal(d))
+    .add(decimal(b).mul(decimal(c)).neg())
+    .toNumber();
 }
 
 /** Composition: multiply(A, B) applies B first, then A. */
@@ -88,9 +93,8 @@ export function rotation(radians: number): Mat2 {
  * separately, rather than changing rank or claiming the plane has collapsed.
  * Rank describes the computed floating-point matrix, not symbolic arithmetic.
  */
-export function describeMatrix(matrix: Mat2) {
+export function describeMatrix(matrix: Mat2, det = determinant(matrix)) {
   const [[a, b], [c, d]] = matrix;
-  const det = determinant(matrix);
   const scale = Math.max(Math.abs(a), Math.abs(b), Math.abs(c), Math.abs(d));
   const singular = det === 0;
   const nearSingular = !singular && Math.abs(det / scale / scale) < 1e-10;

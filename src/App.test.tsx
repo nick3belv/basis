@@ -540,3 +540,94 @@ it('hides free-variable labels only for inconsistent systems', () => {
   click('Coincident');
   expect(screen.getByText(/Free variables/)).toBeTruthy();
 });
+
+it('explores both subspaces, edits the input and returns to the paused transformation', () => {
+  change(progress(), '.25');
+  click('Subspaces');
+  expect(read('rank-nullity')).toContain('Rank 2 + nullity 0 = 2');
+  const dim = (name: string) =>
+    document.querySelector('[data-space="' + name + '"]')?.getAttribute('data-dimension');
+  expect(dim('Column space')).toBe('2');
+  expect(dim('Null space')).toBe('0');
+  const v = screen.getByLabelText('Input vector v');
+  change(v, '(1,');
+  expect(screen.getByRole('alert')).toBeTruthy();
+  change(v, '(2, 0)');
+  expect(screen.getByTestId('probe-result').querySelector('.katex-html')!.textContent).toContain(
+    '(3,1)',
+  );
+  fireEvent.click(screen.getByLabelText('Column space'));
+  expect(dim('Column space')).toBeUndefined();
+  click('← Transformation');
+  expect(progress().value).toBe('0.25');
+  click('Collapse');
+  click('Subspaces');
+  expect(dim('Null space')).toBe('1');
+  click('Use null vector');
+  expect(screen.getByText(/This nonzero input/)).toBeTruthy();
+  click('3D');
+  click('Collapse');
+  fireEvent.click(screen.getByLabelText('Column space'));
+  expect(dim('Column space')).toBe('2');
+  expect(dim('Null space')).toBe('1');
+  click('Use null vector');
+  expect(screen.getByText(/This nonzero input/)).toBeTruthy();
+  fireEvent.paste(entry(1, 1), { clipboardData: { getData: () => '0 0 0;0 0 0;0 0 0' } });
+  expect(read('rank-nullity')).toContain('Rank 0 + nullity 3 = 3');
+  expect(dim('Column space')).toBe('0');
+  expect(dim('Null space')).toBe('3');
+  click('Use null vector');
+  click('Next null vector');
+  expect((screen.getByLabelText('Input vector v') as HTMLInputElement).value).toBe('(0, 1, 0)');
+  expect(document.querySelector('.katex-error')).toBeNull();
+  expect(document.querySelector('.space-pair')!.innerHTML).not.toMatch(/NaN|Infinity/);
+});
+it('restores a shared subspace view, selected kernel direction and typed input in both dimensions', async () => {
+  const user = userEvent.setup(),
+    original = location.href;
+  click('Subspaces');
+  change(screen.getByLabelText('Input vector v'), '⟨½, 3⟩');
+  click('3D');
+  click('Collapse');
+  click('Use null vector');
+  fireEvent.click(screen.getByLabelText('Column space'));
+  await user.click(button('Share'));
+  const url = await navigator.clipboard.readText();
+  cleanup();
+  try {
+    history.replaceState(null, '', url);
+    render(<App />);
+    expect(read('rank-nullity')).toContain('Rank 2 + nullity 1 = 3');
+    expect(screen.getByText(/This nonzero input/)).toBeTruthy();
+    expect((screen.getByLabelText('Column space') as HTMLInputElement).checked).toBe(false);
+    click('2D');
+    expect((screen.getByLabelText('Input vector v') as HTMLInputElement).value).toBe('⟨½, 3⟩');
+  } finally {
+    history.replaceState(null, '', original);
+  }
+});
+
+it('holds a chosen null input fixed when comparing matrices, including pasted fractions', () => {
+  fireEvent.paste(entry(1, 1), { clipboardData: { getData: () => '1/3 1;1 3' } });
+  expect(read('determinant')).toBe('0');
+  click('Subspaces');
+  click('Use null vector');
+  const v = screen.getByLabelText('Input vector v') as HTMLInputElement;
+  expect(v.value).toBe('(-3, 1)');
+  click('Show nonzero image');
+  expect(v.value).toBe('(1, 0)');
+  expect(read('probe-result')).toContain('frac');
+  click('Use null vector');
+  click('Scale');
+  expect(v.value).toBe('(-3, 1)');
+  expect(screen.getByText(/Every image|every possible output/)).toBeTruthy();
+});
+
+it('preserves a small nonzero pivot hidden by ordinary decimal display rounding', () => {
+  fireEvent.paste(entry(1, 1), { clipboardData: { getData: () => '1 1;1 1.000000000000001' } });
+  expect(entry(2, 2).value).toBe('1.000000000000001');
+  click('Subspaces');
+  expect(read('rank-nullity')).toContain('Rank 2 + nullity 0 = 2');
+  change(entry(2, 2), '1');
+  expect(read('rank-nullity')).toContain('Rank 1 + nullity 1 = 2');
+});

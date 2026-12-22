@@ -26,7 +26,7 @@ Now replace the second equation with `2x + 2y = 6`. The lines coincide, so every
 
 | Workspace    | What to explore                                                                                                                                                                                |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Matrices** | Drag basis vectors in the plane or orbit a transformed cube. Edit a 2 × 2 or 3 × 3 matrix, scrub through the transformation and compare signed determinant with area or volume.                |
+| **Matrices** | Drag basis vectors or orbit a transformed cube. Choose **Collapse → Subspaces → Use null vector** to see a nonzero input map to the origin and compare rank with nullity.                      |
 | **Vectors**  | Enter tuples or paste column vectors. Explore addition, subtraction, scaling, dot and cross products, angles, magnitudes and orthogonal projections.                                           |
 | **Systems**  | Enter one to three equations in two or three variables, or edit the augmented matrix. Follow reversible row operations, identify pivots and free variables, and see the complete solution set. |
 
@@ -63,7 +63,7 @@ Open the local address printed by Vite, usually [127.0.0.1:5173](http://127.0.0.
 ## How it works
 
 - **Input.** Enter fractions such as `1/3` or `½`, decimals, roots such as `√2`, or `π`. Paste augmented rows such as `1 2 | 3`. The parser accepts a limited mathematical vocabulary and never evaluates JavaScript.
-- **Mathematics.** Pure TypeScript modules under [src/math](src/math) implement the computations. Systems uses reduced integer fractions for rational input. Irrational constants are approximated. Matrices and Vectors use floating-point arithmetic.
+- **Mathematics.** Pure TypeScript modules under [src/math](src/math) implement the computations. Systems uses reduced integer fractions for rational input. Irrational constants are approximated. Target matrices reuse this rational arithmetic for rank, bases and the subspace explorer. Rendering and vector operations use floating-point arithmetic.
 - **Rendering.** React synchronizes the controls, KaTeX expressions and SVG diagrams. Three.js supplies the orthographic camera, projection and orbit controls. The diagram is a finite view of the underlying geometry.
 - **Sharing.** Choose Share to copy a snapshot of both dimensions across all three workspaces, including the elimination step. Anyone with the link can read those inputs. The browser stores them in the URL fragment and recomputes the math when opened. Camera positions stay local.
 - **Interaction.** Tab to the 2D matrix handles and move them with arrow keys. Focus a 3D view to orbit with arrows or press Home to reset the camera. Reduced-motion preferences are respected. Inputs persist while switching workspaces during a session.
